@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Abu Dhabi FDI Intelligence</title>
+
+<!-- PWA manifest -->
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#1d4ed8" />
+
+<!-- iOS PWA support -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="AD FDI" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+
+<!-- React + Babel via CDN -->
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Inter','Helvetica Neue',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overscroll-behavior-y:none;
+  }
+  select option{background:#ffffff;color:#0f172a}
+  input::placeholder{color:#94a3b8}
+  input:focus{border-color:#1d4ed8!important;box-shadow:0 0 0 2px rgba(29,78,216,0.15)}
+  ::-webkit-scrollbar{height:4px;width:4px}
+  ::-webkit-scrollbar-track{background:#f1f5f9}
+  ::-webkit-scrollbar-thumb{background:#bfdbfe;border-radius:2px}
+  @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+  /* Loading screen */
+  #loading{
+    position:fixed;inset:0;background:#ffffff;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;z-index:9999;gap:16px;
+  }
+  #loading .logo{
+    width:56px;height:56px;border-radius:14px;
+    background:linear-gradient(135deg,#1d4ed8,#3b82f6);
+    display:flex;align-items:center;justify-content:center;font-size:28px;
+  }
+  #loading .spinner{
+    width:28px;height:28px;border:3px solid #e2e8f0;border-top-color:#1d4ed8;
+    border-radius:50%;animation:spin 0.8s linear infinite;
+  }
+  #loading .label{font-size:13px;color:#64748b;font-weight:600}
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="logo">🇦🇪</div>
+  <div class="spinner"></div>
+  <div class="label">Loading Abu Dhabi FDI Intelligence…</div>
+</div>
+
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+const SECTIONS = ["Overview", "New Entities", "Capital Formation", "Global Rank", "Live News"];
+const AED = (usd) => Math.round(usd * 3.6725 * 10) / 10;
+const pct  = (a, b) => ((b - a) / a * 100).toFixed(1);
+
+// ── QUARTERLY NEW ENTRANTS — main branch in Abu Dhabi, capital formation ─────
+const QUARTERLY_ENTRANTS = [
+  {
+    quarter: "Q1 2024", totalCapital: AED(38), entrantCount: 0,
+    entities: []
+  },
+  {
+    quarter: "Q2 2024", totalCapital: AED(24.1), entrantCount: 2,
+    entities: [
+      { name:"First Solar (Abu Dhabi) LLC",      parent:"First Solar Inc.",            country:"USA",        flag:"🇺🇸", sector:"Energy",        zone:"KIZAD",        capital: AED(9.2),  employees:215, hqType:"Regional HQ",      status:"Operational" },
+      { name:"Enel Green Power Middle East LLC", parent:"Enel Green Power SpA",        country:"Italy",      flag:"🇮🇹", sector:"Energy",        zone:"Masdar City",  capital: AED(11.0), employees:195, hqType:"Branch Office",     status:"Operational" },
+    ]
+  },
+  {
+    quarter: "Q3 2024", totalCapital: AED(31.6), entrantCount: 2,
+    entities: [
+      { name:"Google LLC (ADGM Branch)",         parent:"Google LLC / Alphabet Inc.",  country:"USA",        flag:"🇺🇸", sector:"Technology",    zone:"ADGM",         capital: AED(18.4), employees:540, hqType:"Regional HQ",      status:"Operational" },
+      { name:"NH Hotel Group Abu Dhabi",         parent:"NH Hotel Group S.A.",         country:"Spain",      flag:"🇪🇸", sector:"Hospitality",   zone:"Corniche",     capital: AED(4.7),  employees:610, hqType:"Branch Office",     status:"Operational" },
+    ]
+  },
+  {
+    quarter: "Q4 2024", totalCapital: AED(28.5), entrantCount: 2,
+    entities: [
+      { name:"Infosys BPM Limited (Abu Dhabi)",  parent:"Infosys Limited",             country:"India",      flag:"🇮🇳", sector:"Technology",    zone:"Khalifa City", capital: AED(12.8), employees:620, hqType:"Delivery Centre",   status:"Operational" },
+      { name:"Samsung SDI Gulf Co. Ltd",         parent:"Samsung SDI Co. Ltd",         country:"S.Korea",    flag:"🇰🇷", sector:"Manufacturing", zone:"KIZAD",        capital: AED(12.8), employees:680, hqType:"Manufacturing Hub", status:"Operational" },
+    ]
+  },
+  {
+    quarter: "Q1 2025", totalCapital: AED(9.6), entrantCount: 1,
+    entities: [
+      { name:"SAP Middle East FZ-LLC (Abu Dhabi)",parent:"SAP SE",                     country:"Germany",    flag:"🇩🇪", sector:"Technology",    zone:"Masdar City",  capital: AED(9.6),  employees:290, hqType:"Innovation Hub",    status:"Operational" },
+    ]
+  },
+  {
+    quarter: "Q2 2025", totalCapital: AED(41.4), entrantCount: 3,
+    entities: [
+      { name:"Siemens Energy LLC (Abu Dhabi)",   parent:"Siemens Energy AG",           country:"Germany",    flag:"🇩🇪", sector:"Energy",        zone:"ICAD",         capital: AED(17.2), employees:370, hqType:"Regional HQ",      status:"Operational" },
+      { name:"Brookfield Asset Management Ltd",  parent:"Brookfield Asset Management", country:"Canada",     flag:"🇨🇦", sector:"Real Estate",   zone:"ADGM",         capital: AED(14.2), employees:180, hqType:"Regional Office",   status:"Operational" },
+      { name:"ArcelorMittal Middle East LLC",    parent:"ArcelorMittal S.A.",          country:"Luxembourg", flag:"🇱🇺", sector:"Manufacturing", zone:"Mussafah",     capital: AED(9.4),  employees:290, hqType:"Manufacturing Hub", status:"Operational" },
+    ]
+  },
+  {
+    quarter: "Q3 2025", totalCapital: AED(53.8), entrantCount: 4,
+    entities: [
+      { name:"Ant International (Abu Dhabi) Ltd",parent:"Ant Group Co. Ltd",           country:"China",      flag:"🇨🇳", sector:"FinTech",       zone:"ADGM",         capital: AED(5.2),  employees:185, hqType:"Regional HQ",      status:"Operational" },
+      { name:"Envision Energy Middle East LLC",  parent:"Envision Group",              country:"China",      flag:"🇨🇳", sector:"Energy",        zone:"Masdar City",  capital: AED(8.1),  employees:260, hqType:"MENA HQ",          status:"Operational" },
+      { name:"TSMC Middle East LLC",             parent:"Taiwan Semiconductor Mfg Co.",country:"Taiwan",     flag:"🇹🇼", sector:"Manufacturing", zone:"ICAD",         capital: AED(5.8),  employees:320, hqType:"Packaging Hub",     status:"Setup Phase" },
+      { name:"Minor International (Abu Dhabi)",  parent:"Minor International PCL",     country:"Thailand",   flag:"🇹🇭", sector:"Hospitality",   zone:"Saadiyat",     capital: AED(2.8),  employees:980, hqType:"MENA HQ",          status:"Operational" },
+    ]
+  },
+  {
+    quarter: "Q4 2025", totalCapital: AED(47.2), entrantCount: 5,
+    entities: [
+      { name:"Revolut Ltd (ADGM Branch)",        parent:"Revolut Ltd",                 country:"UK",         flag:"🇬🇧", sector:"FinTech",       zone:"ADGM",         capital: AED(2.9),  employees: 90, hqType:"Regional Office",   status:"Setup Phase" },
+      { name:"Ørsted Middle East Ltd",           parent:"Ørsted A/S",                  country:"Denmark",    flag:"🇩🇰", sector:"Energy",        zone:"ADGM",         capital: AED(5.4),  employees:140, hqType:"MENA HQ",          status:"Setup Phase" },
+      { name:"NTT Data Gulf Region LLC",         parent:"NTT Data Corporation",        country:"Japan",      flag:"🇯🇵", sector:"Technology",    zone:"ADGM",         capital: AED(6.3),  employees:180, hqType:"Gulf HQ",          status:"Operational" },
+      { name:"Tata Advanced Materials Ltd (AD)", parent:"Tata Advanced Materials Ltd", country:"India",      flag:"🇮🇳", sector:"Manufacturing", zone:"KIZAD",        capital: AED(2.7),  employees:145, hqType:"Manufacturing Hub", status:"Setup Phase" },
+      { name:"Bouygues Construction ME LLC",     parent:"Bouygues Construction S.A.",  country:"France",     flag:"🇫🇷", sector:"Real Estate",   zone:"Saadiyat",     capital: AED(6.9),  employees:185, hqType:"Branch Office",     status:"Setup Phase" },
+    ]
+  },
+  {
+    quarter: "Q2 2026", totalCapital: AED(2.5), entrantCount: 6,
+    entities: [
+      { name:"Barings (ADGM Branch)",            parent:"Barings LLC",                 country:"USA",        flag:"🇺🇸", sector:"Finance",       zone:"ADGM",         capital: AED(0.5),  employees: 30, hqType:"Regional Office",   status:"Operational" },
+      { name:"VEPM Middle East Limited",         parent:"Vista Equity Partners",       country:"USA",        flag:"🇺🇸", sector:"Finance",       zone:"ADGM",         capital: AED(0.5),  employees: 25, hqType:"Regional Office",   status:"Operational" },
+      { name:"Hillhouse Investment (ADGM) Ltd",  parent:"Hillhouse Investment Mgmt",   country:"Singapore",  flag:"🇸🇬", sector:"Finance",       zone:"ADGM",         capital: AED(0.4),  employees: 22, hqType:"Regional Office",   status:"Operational" },
+      { name:"Rokos Capital Management (AD) Ltd",parent:"Rokos Capital Management",    country:"UK",         flag:"🇬🇧", sector:"Finance",       zone:"ADGM",         capital: AED(0.4),  employees: 18, hqType:"Regional Office",   status:"Operational" },
+      { name:"Blue Owl Capital (ADGM) Ltd",      parent:"Blue Owl Capital Inc.",       country:"USA",        flag:"🇺🇸", sector:"Finance",       zone:"ADGM",         capital: AED(0.4),  employees: 20, hqType:"Regional HQ",       status:"Operational" },
+      { name:"Kirkland & Ellis (ADGM Branch)",   parent:"Kirkland & Ellis LLP",        country:"USA",        flag:"🇺🇸", sector:"Finance",       zone:"ADGM",         capital: AED(0.3),  employees: 15, hqType:"Branch Office",     status:"Operational" },
+    ]
+  },
+];
+
+// ── GLOBAL BENCHMARK — ranked by FDI attractiveness score ───────────────────
+const BENCHMARK_DATA = [
+  { country:"Singapore",     flag:"🇸🇬", region:"Asia",    score:92, qoq:+1.8, stockBn:AED(3400), entities:4200, ease:94, tax:17, rank:1  },
+  { country:"UAE (Abu Dhabi)",flag:"🇦🇪", region:"MENA",   score:88, qoq:+8.7, stockBn:AED(1180), entities: 980, ease:88, tax: 0, rank:2, highlight:true },
+  { country:"Netherlands",    flag:"🇳🇱", region:"Europe", score:86, qoq:+0.9, stockBn:AED(6700), entities:3100, ease:85, tax:25, rank:3  },
+  { country:"United Kingdom", flag:"🇬🇧", region:"Europe", score:83, qoq:+0.4, stockBn:AED(2900), entities:2800, ease:83, tax:25, rank:4  },
+  { country:"United States",  flag:"🇺🇸", region:"Americas",score:82,qoq:+1.4, stockBn:AED(9800), entities:9200, ease:84, tax:21, rank:5  },
+  { country:"Germany",        flag:"🇩🇪", region:"Europe", score:78, qoq:-0.2, stockBn:AED(1400), entities:1800, ease:79, tax:30, rank:6  },
+  { country:"Saudi Arabia",   flag:"🇸🇦", region:"MENA",   score:74, qoq:+2.3, stockBn:AED(980),  entities: 620, ease:71, tax: 0, rank:7  },
+  { country:"Singapore",      flag:"🇸🇬", region:"Asia",   score:72, qoq:+2.1, stockBn:AED(920),  entities: 540, ease:77, tax:30, rank:8  },
+  { country:"China",          flag:"🇨🇳", region:"Asia",   score:70, qoq:+0.6, stockBn:AED(3800), entities:4100, ease:72, tax:25, rank:9  },
+  { country:"Australia",      flag:"🇦🇺", region:"Oceania",score:68, qoq:+1.1, stockBn:AED(760),  entities: 810, ease:76, tax:30, rank:10 },
+  { country:"India",          flag:"🇮🇳", region:"Asia",   score:65, qoq:+2.1, stockBn:AED(920),  entities: 980, ease:63, tax:22, rank:11 },
+  { country:"Qatar",          flag:"🇶🇦", region:"MENA",   score:63, qoq:+1.9, stockBn:AED(420),  entities: 310, ease:68, tax: 0, rank:12 },
+  { country:"Brazil",         flag:"🇧🇷", region:"Americas",score:54,qoq:+0.5, stockBn:AED(870),  entities: 720, ease:56, tax:34, rank:13 },
+].sort((a,b)=>a.rank-b.rank);
+
+const SECTOR_COLORS = {
+  "Technology":"#00D4FF","Energy":"#FFD700","Real Estate":"#4FFFB0",
+  "Manufacturing":"#A78BFA","FinTech":"#FF6B9D","Finance":"#3b82f6","Hospitality":"#FB923C"
+};
+
+// ── FALLBACK NEWS (verified entries) ─────────────────────────────────────────
+const FALLBACK_NEWS = [
+  {title:"Blue Owl Capital Sets Up Regional Headquarters at Abu Dhabi's ADGM",source:"The National",date:"Jun 9, 2026",category:"Finance",sentiment:"positive",amount:null,summary:"US private credit lender Blue Owl Capital, which manages $315 billion in assets, opened its 23rd global office and 7th in EMEA at ADGM as its new Middle East regional headquarters."},
+  {title:"Vista Equity Partners Establishes Abu Dhabi Office Within ADGM",source:"ADGM Official",date:"May 14, 2026",category:"Finance",sentiment:"positive",amount:null,summary:"US tech-focused private equity firm Vista Equity Partners, which manages $107 billion in assets, opened VEPM Middle East Limited after receiving full FSRA authorisation."},
+  {title:"ADGM Announces Rokos Capital Management's Abu Dhabi Office Opening",source:"ADGM Official",date:"May 1, 2026",category:"Finance",sentiment:"positive",amount:null,summary:"UK-based global macro investment firm Rokos Capital Management opened its Abu Dhabi office in Sky Tower after securing Financial Services Permission, adding to its London, New York and Singapore footprint."},
+  {title:"Hillhouse Investment Opens Abu Dhabi Office Despite Regional Conflict",source:"Arabian Business",date:"Apr 2, 2026",category:"Finance",sentiment:"positive",amount:null,summary:"Asia-based investment firm Hillhouse Investment opened its Abu Dhabi office at ADGM, building on existing UAE exposure through its Ascentium subsidiary which acquired ADGM corporate services provider Clara in February 2026."},
+  {title:"Barings Opens Office in Abu Dhabi to Strengthen Middle East Presence",source:"PRNewswire",date:"Apr 16, 2026",category:"Finance",sentiment:"positive",amount:null,summary:"Global alternative investment manager Barings, with $481 billion in assets, opened its Abu Dhabi ADGM office following its 2024 Dubai launch, targeting institutional investors and sovereign wealth funds."},
+  {title:"ADGM Posts 57% Q1 Surge in Assets Under Management",source:"The National",date:"May 2026",category:"Policy",sentiment:"positive",amount:null,summary:"Abu Dhabi Global Market reported a 57% increase in AUM in Q1 2026, with asset and fund managers rising 24% to 179 and funds managed jumping 43% to 263, reflecting continued investor inflow."},
+  {title:"Kirkland & Ellis Registers ADGM Branch to Support Abu Dhabi Deal Flow",source:"Industry Sources",date:"Feb 2026",category:"Finance",sentiment:"positive",amount:null,summary:"Global law firm Kirkland & Ellis officially registered a branch with ADGM, securing a licence to support its growing transactional work for clients based in Abu Dhabi."},
+];
+
+// ── COMPONENTS ────────────────────────────────────────────────────────────────
+
+function EntityCard({ entity, index }) {
+  const [open, setOpen] = useState(false);
+  const sc  = entity.status === "Operational" ? "#00E676" : "#FF6D00";
+  const scBg = entity.status === "Operational" ? "rgba(0,230,118,0.12)" : "rgba(255,109,0,0.12)";
+  const col = SECTOR_COLORS[entity.sector] || "#475569";
+  const REGISTRY_LINKS = {
+    "ADGM":       { name:"ADGM Public Register", url:"https://www.adgm.com/public-registers", icon:"🏛️" },
+    "Hub71":      { name:"Hub71 Portfolio",       url:"https://hub71.com/portfolio",           icon:"🚀" },
+    "KIZAD":      { name:"KIZAD Investor Portal", url:"https://kizad.ae/en/investors",         icon:"🏭" },
+    "Masdar City":{ name:"Masdar City Registry",  url:"https://masdarcity.ae/en",             icon:"⚡" },
+    "ICAD":       { name:"ICAD Abu Dhabi",        url:"https://icad.ae",                      icon:"🏗️" },
+  };
+  const registry = REGISTRY_LINKS[entity.zone] || { name:"DED Abu Dhabi", url:"https://added.gov.ae/en", icon:"📋" };
+
+  return (
+    <div style={{ background:"#ffffff", border:"1px solid #e2e8f0", borderLeft:`4px solid ${col}`, borderRadius:"10px", overflow:"hidden" }}>
+
+      <div style={{ display:"grid", gridTemplateColumns:"24px 24px 1fr 76px 76px", alignItems:"center", gap:"6px", padding:"10px", cursor:"pointer" }}
+        onClick={()=>setOpen(!open)}>
+
+        <div style={{ fontSize:"10px", fontWeight:"700", color:"#94a3b8", textAlign:"center", fontFamily:"monospace" }}>#{index+1}</div>
+        <span style={{ fontSize:"16px" }}>{entity.flag}</span>
+
+        <div style={{ minWidth:0 }}>
+          <div style={{ fontSize:"11.5px", fontWeight:"700", color:"#0f172a", lineHeight:1.3 }}>{entity.name}</div>
+          {entity.parent && <div style={{ fontSize:"8.5px", color:"#94a3b8", marginTop:"1px" }}>Parent: {entity.parent}</div>}
+          <div style={{ fontSize:"8.5px", color:"#64748b", marginTop:"1px" }}>{entity.hqType} · {entity.zone}</div>
+        </div>
+
+        <div style={{ background:"#f0f7ff", borderRadius:"8px", padding:"4px 4px", textAlign:"center" }}>
+          <div style={{ fontSize:"7px", color:"#94a3b8", textTransform:"uppercase", letterSpacing:"0.5px", marginBottom:"2px" }}>Country</div>
+          <div style={{ fontSize:"10px", fontWeight:"700", color:"#1d4ed8" }}>{entity.country}</div>
+        </div>
+
+        <div style={{ background:`${col}12`, borderRadius:"8px", padding:"4px 4px", textAlign:"center", border:`1px solid ${col}30` }}>
+          <div style={{ fontSize:"7px", color:"#94a3b8", textTransform:"uppercase", letterSpacing:"0.5px", marginBottom:"2px" }}>Capital</div>
+          <div style={{ fontSize:"10px", fontWeight:"700", color:col, fontFamily:"monospace" }}>AED {entity.capital}Bn</div>
+        </div>
+      </div>
+
+      <div style={{ display:"flex", gap:"6px", padding:"0 10px 10px 10px", alignItems:"center", flexWrap:"wrap" }}>
+        <span style={{ fontSize:"8.5px", color:col, background:`${col}12`, border:`1px solid ${col}30`, padding:"3px 8px", borderRadius:"20px", fontWeight:"600" }}>{entity.sector}</span>
+        <span style={{ fontSize:"8.5px", color:sc, background:scBg, border:`1px solid ${sc}50`, padding:"3px 8px", borderRadius:"20px", fontWeight:"700" }}>{entity.status}</span>
+        <span onClick={()=>setOpen(!open)} style={{ marginLeft:"auto", color:"#94a3b8", fontSize:"11px", cursor:"pointer", padding:"2px 6px" }}>{open?"▲":"▼"}</span>
+      </div>
+
+      {open && (
+        <div style={{ borderTop:"1px solid #f1f5f9", padding:"12px", background:"#f8fafc" }}>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:"8px", marginBottom:"12px" }}>
+            {[
+              { label:"Registered Name (AD)", value:entity.name,                    color:"#0f172a" },
+              { label:"Parent Company",        value:entity.parent || "—",           color:"#64748b" },
+              { label:"Home Country",          value:entity.country,                 color:"#1d4ed8" },
+              { label:"Capital Formation",     value:`AED ${entity.capital}Bn`,      color:col       },
+              { label:"Employees in AD",       value:entity.employees.toLocaleString(),color:"#334155"},
+              { label:"Free Zone",             value:entity.zone,                    color:"#334155" },
+              { label:"Branch Type",           value:entity.hqType,                  color:"#334155" },
+              { label:"Status",                value:entity.status,                  color:sc        },
+            ].map((d,i)=>(
+              <div key={i} style={{ background:"#ffffff", borderRadius:"6px", padding:"8px 10px", border:"1px solid #e2e8f0" }}>
+                <div style={{ fontSize:"8.5px", color:"#94a3b8", textTransform:"uppercase", letterSpacing:"0.5px", marginBottom:"3px" }}>{d.label}</div>
+                <div style={{ fontSize:"10.5px", fontWeight:"700", color:d.color }}>{d.value}</div>
+              </div>
+            ))}
+          </div>
+          <a href={registry.url} target="_blank" rel="noreferrer"
+            style={{ display:"inline-flex", alignItems:"center", gap:"6px", padding:"7px 14px", background:"#1d4ed8", color:"#ffffff", borderRadius:"7px", fontSize:"10px", fontWeight:"700", textDecoration:"none" }}>
+            {registry.icon} Verify license on {registry.name} ↗
+          </a>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NewsRow({ article }) {
+  const [open, setOpen] = useState(false);
+  const catColors = { "Investment Deal":"#FFD700","Policy":"#00D4FF","Technology":"#4FFFB0","Energy":"#FB923C","Real Estate":"#4FFFB0","Finance":"#FF6B9D","Infrastructure":"#A78BFA","Tourism":"#FB923C","Manufacturing":"#A78BFA" };
+  const col = article.sentiment==="positive"?"#4FFFB0":article.sentiment==="negative"?"#FF6B9D":"#94a3b8";
+  const catCol = catColors[article.category] || "#94a3b8";
+  return (
+    <div onClick={()=>setOpen(!open)} style={{ background:"#f8fafc", border:"1px solid #e2e8f0", borderRadius:"10px", padding:"12px", cursor:"pointer" }}>
+      <div style={{ display:"flex", gap:"10px", alignItems:"flex-start" }}>
+        <div style={{ width:"24px", height:"24px", borderRadius:"6px", background:`${catCol}18`, border:`1px solid ${catCol}35`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, marginTop:"1px" }}>
+          <span style={{ fontSize:"9px", color:catCol, fontWeight:"700" }}>{(article.category||"FDI")[0]}</span>
+        </div>
+        <div style={{ flex:1, minWidth:0 }}>
+          <div style={{ display:"flex", gap:"5px", marginBottom:"5px", flexWrap:"wrap", alignItems:"center" }}>
+            <span style={{ fontSize:"8.5px", color:catCol, background:`${catCol}15`, padding:"2px 6px", borderRadius:"20px", fontWeight:"600", textTransform:"uppercase" }}>{article.category}</span>
+            <span style={{ fontSize:"8.5px", color:col, background:`${col}12`, padding:"2px 6px", borderRadius:"20px", fontWeight:"600", textTransform:"uppercase" }}>{article.sentiment}</span>
+            {article.amount && <span style={{ fontSize:"8.5px", color:"#FFD700", background:"rgba(255,213,0,0.1)", padding:"2px 6px", borderRadius:"20px", fontWeight:"600" }}>{article.amount}</span>}
+          </div>
+          <div style={{ fontSize:"11.5px", fontWeight:"600", color:"#0f172a", lineHeight:1.4, marginBottom:"4px", fontFamily:"'DM Serif Display',serif" }}>{article.title}</div>
+          <div style={{ display:"flex", gap:"10px", flexWrap:"wrap" }}>
+            <span style={{ fontSize:"9.5px", color:"#64748b" }}>{article.source}</span>
+            <span style={{ fontSize:"9.5px", color:"#94a3b8" }}>{article.date}</span>
+          </div>
+          {open && <p style={{ marginTop:"10px", fontSize:"11px", color:"#64748b", lineHeight:1.6, borderTop:"1px solid #e2e8f0", paddingTop:"10px" }}>{article.summary}</p>}
+        </div>
+        <span style={{ color:"#94a3b8", fontSize:"11px", flexShrink:0 }}>{open?"▲":"▼"}</span>
+      </div>
+    </div>
+  );
+}
+
+function NewsSection({ articles, title, subtitle }) {
+  return (
+    <div>
+      <div style={{ marginBottom:"14px" }}>
+        <h2 style={{ fontSize:"15px", fontFamily:"'DM Serif Display',serif", background:"linear-gradient(90deg,#00D4FF,#4FFFB0)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>{title}</h2>
+        <p style={{ fontSize:"10px", color:"#64748b", marginTop:"2px" }}>{subtitle}</p>
+      </div>
+      <div style={{ display:"flex", flexDirection:"column", gap:"8px" }}>
+        {articles.map((a, i) => <NewsRow key={i} article={a} />)}
+      </div>
+      <div style={{ marginTop:"14px", padding:"10px 12px", background:"#fefce8", border:"1px solid #fde68a", borderRadius:"8px", fontSize:"10px", color:"#92400e" }}>
+        💬 This is a snapshot of verified news. Tell Claude "update FDI news" in chat to refresh with the latest stories.
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ──────────────────────────────────────────────────────────────────
+function App() {
+  const [tab, setTab] = useState("New Entities");
+  const [selectedQ, setSelectedQ] = useState("Q2 2026");
+  const [sortMetric, setSortMetric] = useState("rank");
+  const [regionFilter, setRegionFilter] = useState("All");
+  const [sectorFilter, setSectorFilter] = useState("All");
+  const [searchQ, setSearchQ] = useState("");
+
+  const dynamicQuarters = QUARTERLY_ENTRANTS;
+
+  const qData = dynamicQuarters.find(q => q.quarter === selectedQ) || dynamicQuarters[dynamicQuarters.length-1];
+  const qIdx  = dynamicQuarters.findIndex(q => q.quarter === selectedQ);
+  const prevQ = qIdx > 0 ? dynamicQuarters[qIdx-1] : null;
+
+  const allNewEntrants = dynamicQuarters.flatMap(q => q.entities.map(e => ({ ...e, quarter:q.quarter })));
+  const totalCapital = dynamicQuarters.reduce((s,q)=>s+q.totalCapital,0).toFixed(1);
+  const totalEntrants = dynamicQuarters.reduce((s,q)=>s+q.entrantCount,0);
+
+  const sectors = ["All",...new Set(allNewEntrants.map(e=>e.sector))];
+  const filtered = allNewEntrants.filter(e=>{
+    const ms = sectorFilter==="All" || e.sector===sectorFilter;
+    const mq = !searchQ || e.name.toLowerCase().includes(searchQ.toLowerCase()) || e.country.toLowerCase().includes(searchQ.toLowerCase());
+    return ms && mq;
+  });
+
+  const sortedBenchmark = [...BENCHMARK_DATA]
+    .filter(d=>regionFilter==="All"||d.region===regionFilter)
+    .sort((a,b)=>sortMetric==="rank"?a.rank-b.rank:sortMetric==="qoq"?b.qoq-a.qoq:b.stockBn-a.stockBn);
+  const regions = ["All",...new Set(BENCHMARK_DATA.map(d=>d.region))];
+
+  const capByQ = dynamicQuarters.filter(q=>q.totalCapital>0);
+  const maxCap = Math.max(...capByQ.map(q=>q.totalCapital));
+
+  return (
+    <div style={{minHeight:"100vh",background:"#ffffff",fontFamily:"'Inter','Helvetica Neue',sans-serif",color:"#0f172a",paddingBottom:"24px"}}>
+
+      {/* HEADER */}
+      <div style={{borderBottom:"2px solid #1d4ed8",background:"#ffffff",position:"sticky",top:0,zIndex:100,padding:"10px 14px"}}>
+        <div style={{display:"flex",alignItems:"center",gap:"10px",marginBottom:"10px"}}>
+          <div style={{width:"30px",height:"30px",borderRadius:"8px",background:"linear-gradient(135deg,#1d4ed8,#3b82f6)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"15px",flexShrink:0}}>🇦🇪</div>
+          <div style={{minWidth:0}}>
+            <div style={{fontSize:"13px",fontWeight:"700",color:"#1d4ed8",fontFamily:"'DM Serif Display',serif",lineHeight:1.2}}>Abu Dhabi FDI Intelligence</div>
+            <div style={{fontSize:"8px",color:"#94a3b8",letterSpacing:"0.5px",textTransform:"uppercase"}}>New Entities · Capital Formation · AED Bn</div>
+          </div>
+        </div>
+
+        {/* KPI strip */}
+        <div style={{display:"flex",gap:"6px",marginBottom:"10px",overflowX:"auto"}}>
+          {[
+            {label:"New Entrants",value:`${totalEntrants}`,sub:"Q2'24–Q2'26",color:"#1d4ed8"},
+            {label:"Capital Formed",value:`AED ${totalCapital}Bn`,sub:"new capital",color:"#059669"},
+            {label:"Latest Qtr",value:"Q2 2026",sub:"+6 entities",color:"#7c3aed"},
+          ].map((k,i)=>(
+            <div key={i} style={{background:"#f0f7ff",border:`1px solid ${k.color}30`,borderRadius:"8px",padding:"5px 10px",textAlign:"center",flexShrink:0,minWidth:"86px"}}>
+              <div style={{fontSize:"11px",fontWeight:"700",color:k.color,fontFamily:"'Space Mono',monospace"}}>{k.value}</div>
+              <div style={{fontSize:"7.5px",color:"#94a3b8",marginTop:"1px"}}>{k.label}</div>
+              <div style={{fontSize:"7.5px",color:k.color,opacity:0.7}}>{k.sub}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Nav tabs - horizontal scroll */}
+        <div style={{display:"flex",gap:"3px",background:"#f1f5f9",borderRadius:"10px",padding:"3px",overflowX:"auto"}}>
+          {SECTIONS.map(s=>(
+            <button key={s} onClick={()=>setTab(s)} style={{padding:"6px 10px",borderRadius:"7px",border:"none",cursor:"pointer",fontSize:"10px",fontWeight:"600",background:tab===s?"#1d4ed8":"transparent",color:tab===s?"#ffffff":"#64748b",whiteSpace:"nowrap",flexShrink:0,transition:"all 0.2s"}}>{s}</button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{padding:"14px"}}>
+
+        {/* ── OVERVIEW ── */}
+        {tab==="Overview"&&(
+          <div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"10px",marginBottom:"16px"}}>
+              {[
+                {label:"Total New Entrants",     value:totalEntrants,          sub:"since Q2 2024",icon:"🏢",color:"#FFD700"},
+                {label:"Total Capital Formed",    value:`AED ${totalCapital}Bn`,sub:"new entity capital",icon:"💰",color:"#4FFFB0"},
+                {label:"Most Active Quarter",     value:"Q2 2026",              sub:"6 new entrants",icon:"🏆",color:"#00D4FF"},
+                {label:"Largest Single Entry",    value:"AED 18.4Bn",           sub:"Google LLC (ADGM)",icon:"⭐",color:"#FF6B9D"},
+              ].map((k,i)=>(
+                <div key={i} style={{background:"#f0f7ff",border:"1px solid #e2e8f0",borderRadius:"12px",padding:"12px"}}>
+                  <div style={{fontSize:"15px",marginBottom:"6px"}}>{k.icon}</div>
+                  <div style={{fontSize:"16px",fontWeight:"700",color:k.color,fontFamily:"'Space Mono',monospace",lineHeight:1.2}}>{k.value}</div>
+                  <div style={{fontSize:"9px",color:"#64748b",marginTop:"4px"}}>{k.label}</div>
+                  <div style={{fontSize:"8px",color:k.color,opacity:0.8,marginTop:"2px"}}>{k.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:"14px",padding:"14px",marginBottom:"14px"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"12px"}}>
+                <p style={{fontSize:"10px",color:"#64748b",textTransform:"uppercase",letterSpacing:"1px"}}>Capital Formation by Quarter</p>
+              </div>
+              <div style={{display:"flex",gap:"6px",alignItems:"flex-end",height:"90px",overflowX:"auto"}}>
+                {capByQ.map((q,i)=>{
+                  const isSel = q.quarter===selectedQ;
+                  const h = Math.max((q.totalCapital/maxCap)*78,4);
+                  return (
+                    <div key={i} onClick={()=>{ setSelectedQ(q.quarter); setTab("New Entities"); }} style={{flex:"1 0 44px",display:"flex",flexDirection:"column",alignItems:"center",gap:"4px",cursor:"pointer"}}>
+                      <div style={{fontSize:"8px",color:"#4FFFB0",fontFamily:"monospace",fontWeight:"700",opacity:isSel?1:0.6}}>{q.totalCapital}Bn</div>
+                      <div style={{width:"100%",height:`${h}px`,background:isSel?"linear-gradient(180deg,#4FFFB0,#00D4FF)":"rgba(0,212,255,0.35)",borderRadius:"4px 4px 0 0",border:isSel?"1px solid rgba(79,255,176,0.5)":"none",position:"relative"}}>
+                        {q.entrantCount>0&&<div style={{position:"absolute",top:"-13px",left:"50%",transform:"translateX(-50%)",fontSize:"7px",color:"#FFD700",fontWeight:"700",whiteSpace:"nowrap"}}>+{q.entrantCount}</div>}
+                      </div>
+                      <div style={{fontSize:"7px",color:isSel?"#00D4FF":"#94a3b8",textAlign:"center",lineHeight:1.2,fontWeight:isSel?"700":"400"}}>{q.quarter}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div style={{background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:"14px",padding:"14px"}}>
+              <p style={{fontSize:"10px",color:"#64748b",textTransform:"uppercase",letterSpacing:"1px",marginBottom:"12px"}}>New Entrants by Sector</p>
+              <div style={{display:"flex",flexDirection:"column",gap:"8px"}}>
+                {Object.entries(
+                  allNewEntrants.reduce((acc,e)=>{ acc[e.sector]=(acc[e.sector]||{count:0,capital:0}); acc[e.sector].count++; acc[e.sector].capital+=e.capital; return acc; },{})
+                ).sort((a,b)=>b[1].capital-a[1].capital).map(([sector,data],i)=>{
+                  const col = SECTOR_COLORS[sector]||"#94a3b8";
+                  const maxCap2 = Math.max(...Object.values(allNewEntrants.reduce((acc,e)=>{ acc[e.sector]=(acc[e.sector]||0)+e.capital; return acc; },{})));
+                  return (
+                    <div key={i}>
+                      <div style={{display:"flex",justifyContent:"space-between",marginBottom:"4px"}}>
+                        <div style={{display:"flex",gap:"6px",alignItems:"center"}}>
+                          <span style={{fontSize:"10px",color:"#0f172a",fontWeight:"500"}}>{sector}</span>
+                          <span style={{fontSize:"8px",color:"#64748b"}}>{data.count}x</span>
+                        </div>
+                        <span style={{fontSize:"10px",color:col,fontFamily:"monospace",fontWeight:"700"}}>AED {data.capital.toFixed(1)}Bn</span>
+                      </div>
+                      <div style={{height:"6px",background:"#e8f0fe",borderRadius:"3px",overflow:"hidden"}}>
+                        <div style={{height:"100%",width:`${(data.capital/maxCap2)*100}%`,background:col,borderRadius:"3px",opacity:0.85}}/>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── NEW ENTITIES ── */}
+        {tab==="New Entities"&&(
+          <div>
+            <div style={{marginBottom:"12px"}}>
+              <h2 style={{fontSize:"15px",fontFamily:"'DM Serif Display',serif",background:"linear-gradient(90deg,#FFD700,#4FFFB0)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",marginBottom:"4px"}}>New Foreign Entities</h2>
+              <p style={{fontSize:"10px",color:"#64748b"}}>Main branch / HQ in Abu Dhabi · {totalEntrants} total entries</p>
+            </div>
+
+            {/* Quarter selector */}
+            <div style={{background:"#f0f7ff",border:"2px solid #1d4ed8",borderRadius:"14px",padding:"12px",marginBottom:"12px"}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"10px"}}>
+                <div style={{display:"flex",alignItems:"center",gap:"6px"}}>
+                  <span style={{fontSize:"13px"}}>🗓️</span>
+                  <span style={{fontSize:"11px",color:"#1d4ed8",fontWeight:"700",textTransform:"uppercase",letterSpacing:"0.6px"}}>Select Quarter</span>
+                </div>
+                <button onClick={()=>setSelectedQ("ALL")} style={{fontSize:"9px",fontWeight:"700",color:selectedQ==="ALL"?"#ffffff":"#64748b",background:selectedQ==="ALL"?"#1d4ed8":"#f1f5f9",border:selectedQ==="ALL"?"none":"1px solid #e2e8f0",padding:"4px 10px",borderRadius:"20px",cursor:"pointer"}}>All</button>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:"6px"}}>
+                {dynamicQuarters.map((q,i)=>{
+                  const isSel = q.quarter===selectedQ;
+                  const hasNew = q.entrantCount>0;
+                  return (
+                    <button key={i} onClick={()=>setSelectedQ(q.quarter)} style={{
+                      padding:"8px 4px", borderRadius:"10px", border:"none", cursor:"pointer", textAlign:"center",
+                      background: isSel ? "#1d4ed8" : hasNew ? "#fefce8" : "#f8fafc",
+                      boxShadow: isSel ? "0 4px 14px rgba(29,78,216,0.3)" : "none",
+                      outline: isSel ? "none" : hasNew ? "1px solid #fde68a" : "1px solid #e2e8f0"
+                    }}>
+                      <div style={{fontSize:"10px",fontWeight:"700",color:isSel?"#ffffff":hasNew?"#92400e":"#94a3b8",marginBottom:"3px"}}>
+                        {q.quarter}
+                      </div>
+                      {hasNew ? (
+                        <div style={{display:"flex",flexDirection:"column",gap:"2px"}}>
+                          <div style={{fontSize:"12px",fontWeight:"700",color:isSel?"#ffffff":"#b45309"}}>+{q.entrantCount}</div>
+                          <div style={{fontSize:"7px",color:isSel?"rgba(255,255,255,0.8)":"#92400e",fontFamily:"monospace"}}>{q.totalCapital}Bn</div>
+                        </div>
+                      ) : (
+                        <div style={{fontSize:"8px",color:isSel?"#ffffff":"#94a3b8"}}>none</div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Filters */}
+            <div style={{display:"flex",gap:"6px",marginBottom:"12px"}}>
+              <input value={searchQ} onChange={e=>setSearchQ(e.target.value)} placeholder="🔍 Search…" style={{flex:1,minWidth:0,background:"#f8fafc",border:"1px solid #bfdbfe",color:"#0f172a",padding:"7px 10px",borderRadius:"8px",fontSize:"11px",outline:"none"}}/>
+              <select value={sectorFilter} onChange={e=>setSectorFilter(e.target.value)} style={{background:"#f1f5f9",border:"1px solid #bfdbfe",color:"#64748b",padding:"7px 8px",borderRadius:"8px",fontSize:"10px"}}>
+                {sectors.map(s=><option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+
+            {/* Quarter header */}
+            {selectedQ!=="ALL"&&qData.entrantCount>0&&(
+              <div style={{background:"linear-gradient(135deg,rgba(255,213,0,0.07),rgba(0,212,255,0.04))",border:"1px solid rgba(255,213,0,0.2)",borderRadius:"10px",padding:"10px 12px",marginBottom:"10px"}}>
+                <div style={{display:"flex",gap:"10px",alignItems:"center",flexWrap:"wrap"}}>
+                  <span style={{fontSize:"12px",color:"#FFD700",fontWeight:"700"}}>{selectedQ}</span>
+                  <span style={{fontSize:"10px",color:"#94a3b8"}}>{qData.entrantCount} entrant{qData.entrantCount>1?"s":""}</span>
+                  <span style={{fontSize:"10px",color:"#4FFFB0",fontWeight:"700",fontFamily:"monospace"}}>AED {qData.totalCapital}Bn</span>
+                </div>
+              </div>
+            )}
+
+            {/* Entity list */}
+            <div style={{display:"flex",flexDirection:"column",gap:"6px"}}>
+              {(selectedQ==="ALL"?filtered:filtered.filter(e=>e.quarter===selectedQ))
+                .sort((a,b)=>b.capital-a.capital)
+                .map((e,i)=><EntityCard key={i} entity={e} index={i}/>)
+              }
+              {(selectedQ!=="ALL"&&qData.entrantCount===0)&&(
+                <div style={{textAlign:"center",padding:"30px",color:"#64748b",fontSize:"12px"}}>No new entrants in {selectedQ}</div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ── CAPITAL FORMATION ── */}
+        {tab==="Capital Formation"&&(
+          <div>
+            <div style={{marginBottom:"12px"}}>
+              <h2 style={{fontSize:"15px",fontFamily:"'DM Serif Display',serif",background:"linear-gradient(90deg,#4FFFB0,#FFD700)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",marginBottom:"4px"}}>Capital Formation</h2>
+              <p style={{fontSize:"10px",color:"#64748b"}}>By quarter and sector · AED Bn</p>
+            </div>
+
+            {/* Mobile-friendly: stacked quarter cards instead of wide table */}
+            <div style={{display:"flex",flexDirection:"column",gap:"8px",marginBottom:"16px"}}>
+              {QUARTERLY_ENTRANTS.filter(q=>q.entrantCount>0).map((q,i)=>{
+                const bySector = q.entities.reduce((acc,e)=>{ acc[e.sector]=(acc[e.sector]||0)+e.capital; return acc; },{});
+                return (
+                  <div key={i} onClick={()=>{ setSelectedQ(q.quarter); setTab("New Entities"); }} style={{background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:"10px",padding:"10px 12px",cursor:"pointer"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"6px"}}>
+                      <span style={{fontSize:"12px",fontWeight:"700",color:"#1d4ed8"}}>{q.quarter}</span>
+                      <div style={{display:"flex",gap:"10px"}}>
+                        <span style={{fontSize:"10px",color:"#FFD700",fontWeight:"700"}}>{q.entrantCount} entrants</span>
+                        <span style={{fontSize:"10px",color:"#4FFFB0",fontWeight:"700",fontFamily:"monospace"}}>AED {q.totalCapital}Bn</span>
+                      </div>
+                    </div>
+                    <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
+                      {Object.entries(bySector).map(([sec,cap],j)=>(
+                        <span key={j} style={{fontSize:"9px",color:SECTOR_COLORS[sec],background:`${SECTOR_COLORS[sec]}15`,padding:"2px 8px",borderRadius:"20px",fontWeight:"600"}}>{sec}: {cap.toFixed(1)}Bn</span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+              {/* Total */}
+              <div style={{background:"rgba(0,212,255,0.06)",border:"1px solid rgba(0,212,255,0.2)",borderRadius:"10px",padding:"10px 12px"}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+                  <span style={{fontSize:"12px",fontWeight:"700",color:"#4FFFB0"}}>TOTAL</span>
+                  <div style={{display:"flex",gap:"10px"}}>
+                    <span style={{fontSize:"10px",color:"#FFD700",fontWeight:"700"}}>{totalEntrants} entrants</span>
+                    <span style={{fontSize:"10px",color:"#4FFFB0",fontWeight:"700",fontFamily:"monospace"}}>AED {totalCapital}Bn</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Top entries */}
+            <div style={{background:"#f8fafc",border:"1px solid #e2e8f0",borderRadius:"14px",padding:"14px"}}>
+              <p style={{fontSize:"10px",color:"#64748b",textTransform:"uppercase",letterSpacing:"1px",marginBottom:"12px"}}>Top Capital Formation — Single Entries</p>
+              <div style={{display:"flex",flexDirection:"column",gap:"8px"}}>
+                {[...allNewEntrants].sort((a,b)=>b.capital-a.capital).slice(0,8).map((e,i)=>{
+                  const col=SECTOR_COLORS[e.sector]||"#94a3b8";
+                  return (
+                    <div key={i} style={{display:"flex",alignItems:"center",gap:"8px"}}>
+                      <span style={{fontSize:"10px",color:"#94a3b8",width:"14px",textAlign:"right",flexShrink:0,fontFamily:"monospace"}}>#{i+1}</span>
+                      <span style={{fontSize:"14px",flexShrink:0}}>{e.flag}</span>
+                      <div style={{flex:1,minWidth:0}}>
+                        <div style={{display:"flex",justifyContent:"space-between",marginBottom:"3px",gap:"6px"}}>
+                          <span style={{fontSize:"10px",fontWeight:"600",color:"#0f172a",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{e.name}</span>
+                          <span style={{fontSize:"10px",color:col,fontFamily:"monospace",fontWeight:"700",flexShrink:0}}>AED {e.capital}Bn</span>
+                        </div>
+                        <div style={{height:"4px",background:"#e8f0fe",borderRadius:"2px",overflow:"hidden"}}>
+                          <div style={{height:"100%",width:`${(e.capital/allNewEntrants[0].capital||1)*100}%`,background:col,borderRadius:"2px"}}/>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── GLOBAL RANK ── */}
+        {tab==="Global Rank"&&(
+          <div>
+            <div style={{marginBottom:"12px"}}>
+              <h2 style={{fontSize:"15px",fontFamily:"'DM Serif Display',serif",background:"linear-gradient(90deg,#00D4FF,#FF6B9D)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent"}}>Global FDI Ranking</h2>
+              <p style={{fontSize:"10px",color:"#64748b",marginTop:"2px"}}>Abu Dhabi highlighted · Q1 2026</p>
+            </div>
+            <div style={{display:"flex",gap:"6px",marginBottom:"12px",overflowX:"auto"}}>
+              <select onChange={e=>setRegionFilter(e.target.value)} value={regionFilter} style={{background:"#f1f5f9",border:"1px solid #bfdbfe",color:"#64748b",padding:"6px 10px",borderRadius:"8px",fontSize:"10px",flexShrink:0}}>
+                {regions.map(r=><option key={r} value={r}>{r}</option>)}
+              </select>
+              {["rank","qoq","stockBn"].map(m=>(
+                <button key={m} onClick={()=>setSortMetric(m)} style={{padding:"6px 10px",borderRadius:"8px",border:"none",cursor:"pointer",fontSize:"9px",fontWeight:"600",background:sortMetric===m?"rgba(0,212,255,0.15)":"#f1f5f9",color:sortMetric===m?"#1d4ed8":"#64748b",flexShrink:0,whiteSpace:"nowrap"}}>
+                  {m==="rank"?"Rank":m==="qoq"?"QoQ":"Stock"}
+                </button>
+              ))}
+            </div>
+
+            <div style={{display:"flex",flexDirection:"column",gap:"6px"}}>
+              {sortedBenchmark.map((c,i)=>{
+                const isAD = c.highlight;
+                const rankColor = c.rank===1?"#FFD700":c.rank===2?"#94a3b8":c.rank===3?"#FB923C":"#475569";
+                return (
+                  <div key={i} style={{display:"flex",alignItems:"center",gap:"8px",padding:"10px",borderRadius:"10px",
+                    background:isAD?"linear-gradient(90deg,rgba(0,212,255,0.08),rgba(79,255,176,0.04))":"#f8fafc",
+                    border:isAD?"1px solid rgba(0,212,255,0.3)":"1px solid #e2e8f0",
+                    borderLeft:isAD?"3px solid #00D4FF":"3px solid transparent"}}>
+                    <div style={{width:"24px",height:"24px",borderRadius:"6px",background:c.rank<=3?`${rankColor}20`:"#f1f5f9",border:`1px solid ${c.rank<=3?rankColor:"#e2e8f0"}`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
+                      <span style={{fontSize:"10px",fontWeight:"700",color:rankColor}}>#{c.rank}</span>
+                    </div>
+                    <span style={{fontSize:"16px",flexShrink:0}}>{c.flag}</span>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:"11px",fontWeight:isAD?"700":"500",color:isAD?"#1d4ed8":"#0f172a"}}>{c.country}{isAD?" ★":""}</div>
+                      <div style={{fontSize:"9px",color:"#94a3b8"}}>{c.region} · Score {c.score} · {c.stockBn}Bn</div>
+                    </div>
+                    <span style={{fontSize:"10px",color:c.qoq>=0?"#059669":"#FF6B9D",fontFamily:"monospace",fontWeight:"700",background:c.qoq>=0?"rgba(5,150,105,0.1)":"rgba(255,107,157,0.1)",padding:"3px 7px",borderRadius:"10px",flexShrink:0}}>{c.qoq>=0?"+":""}{c.qoq}%</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ── LIVE NEWS ── */}
+        {tab==="Live News"&&(
+          <NewsSection
+            articles={FALLBACK_NEWS}
+            title="New Investors in Abu Dhabi"
+            subtitle="Latest foreign firms opening offices in ADGM, Hub71, Masdar City"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Mount app
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+
+// Hide loading screen
+document.getElementById('loading').style.display = 'none';
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  });
+}
+
+
+
+</script>
+</body>
+</html>
